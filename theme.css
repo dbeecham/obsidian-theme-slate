@@ -129,12 +129,6 @@ Document fg: #F4F4F4
     background-color: rgba(34, 34, 34, 0.6);
 }
 
-/* Highlight the ribbon for later */
-:is(.workspace-ribbon, #x) {
-    outline: 2px solid rgba(255, 0, 0, 0.2);
-    display: none;
-}
-
 /* Hide the status bar */
 :is(.status-bar, #x) {
     display: none;
@@ -381,7 +375,7 @@ disabled:is(.workspace-split.mod-sidedock.mod-left-split, #x) {
          * center the buttons in .workspace-tab-header-container-inner. Since
          * we're adjusting the padding of these buttons, this padding no longet
          * matches. Let's remove it. */
-        padding: 0;
+        padding: 0 0 0 3em;
 
         justify-content: center;
         gap: 0.4em;
