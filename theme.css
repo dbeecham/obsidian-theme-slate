@@ -1,0 +1,1069 @@
+@import url('https://fonts.googleapis.com/css2?family=Quando&display=swap');
+@import url("https://fonts.googleapis.com/css2?family=Spectral:ital,wght@0,200;0,300;0,500;0,600;0,800;1,200;1,300;1,500;1,600;1,800&display=swap");
+@import url("https://fonts.googleapis.com/css2?family=Alegreya+SC:ital,wght@0,400;0,500;0,700;0,800;0,900;1,400;1,500;1,700;1,800;1,900&display=swap");
+@import url('https://fonts.googleapis.com/css2?family=IBM+Plex+Mono:ital,wght@0,400;0,500;0,600;0,700;1,400;1,500;1,600;1,700&display=swap');
+@import url('https://fonts.googleapis.com/css2?family=Crimson+Pro:ital@0;1&family=Neuton:ital,wght@0,200;0,300;0,400;0,700;0,800;1,400&display=swap');
+
+
+/*
+
+The overall Obsidian layout:
+
+html[style=font-size] > body[.theme-dark,mod-macos,is-translucent,...]
+  div.titlebar
+  div.app-container
+    div.status-bar
+    div.horizontal-main-container
+      div.workspace[.is-left-sidedock-open]
+  div.modal-container
+
+
+The div.workspace contains all the panes:
+
+div.workspace
+  div.workspace-ribbon.mod-left.side-dock-ribbon[.is-collapsed]
+  div.workspace-split[.mod-left-split,mod-horizontal,mod-sidedock]
+  div.workspace-split.mod-root
+    div.workspace-tabs[.mod-top,mod-active]
+      div.workspace-tab-header-container
+      div.workspace-tab-container
+        div.workspace-leaf[.mod-active]
+          div.workspace-leaf-content[data-type="markdown"][data-mode="source" or "preview"]
+            div.view-header
+            div.view-content
+              div.markdown-source-view[.cssclasses]
+              div.markdown-reading-view
+                div.markdown-preview-view.markdown-rendered[.cssclasses]
+
+The div.workspace-tabs contains the tabs at the top of each pane. Finally, the
+div.markdown-source-view and div.markdown-reading-view contain the actual
+document content, either in edit mode or preview mode.
+
+The preview ("reading") view is pretty clean. The css classes applied in the
+`cssclasses` YAML property is applied to the div.markdown-preview-view
+container element. Each element is contained in a div named `.el-type`. It does
+have one quirk though; the entire document is contained in a sizer element with
+a padding-bottom and a min-height, along with a "pusher" element at the start
+of the document. This is a way to unload parts of the document that are not
+visible, to speed up rendering. This sizer element and the pusher element can
+cause issues, for instance, using flexbox on the sizer element causes the
+unload logic to break.
+
+div.markdown-reading-view
+  div.markdown-preview-view.markdown-rendered[.cssclasses]
+    div.markdown-preview-sizer
+      div.markdown-preview-pusher
+        div.el-h1
+          h1
+        div.el-p
+          p
+        ...
+
+The source (edit) view is more complex. It uses CodeMirror 6 as the editor, which
+is reflected in the class names ("cm-"). The css classes applied in the
+`cssclasses` YAML property is applied to the div.markdown-source-view container
+element.
+
+div.markdown-source-view.mod-cm6[.cssclasses]
+  div.cm-editor
+    div.cm-scroller
+      div.cm-sizer
+        div.cm-contentContainer
+          div.cm-content
+            div.cm-line
+            div.cm-line.HyperMD-header
+            div.cm-line.HyperMD-list-line
+            ...
+
+
+The div.modal-container contains modals - the settings window and the plugin
+update notifications.
+
+div.modal-container
+  div.modal-bg
+  div.modal[.mod-settings,...]
+    div.modal-close-button
+    div.modal-header
+      div.modal-title
+    div.modal-content
+      <content>
+
+
+
+Some important notes:
+
+1. The `.cm-sizer` and `.markdown-preview-sizer` cannot be `container-type:
+   inline`, it breaks search functionality. `.workspace-leaf-content` can be
+   container OK. It seems like `.view-content` can also be a container. And
+   `.markdown-preview-view` too.
+2. A lot of the built-in styles in Obsidian has pretty high specificity, so to
+   override them, we use a trick with `:is(..., #x)`, which has the specificity
+   of an ID selector, overriding any class- or type-based selectors.
+3. I have @scoped some parts that I want to apply only until hover modal windows.
+   I am not entirely sure if this is necessary, it might get removed later.
+
+*/
+
+
+
+/*
+Let's begin by setting up the overall document styles of the Obsidian window
+itself. I love the style of Craft, another note-taking app, so I'm going to try
+to mimic parts of that application. In Craft, the left sidebar has a soft rounded
+shape. The document itself has a pill shape. The application background, outside of
+the document and the sidebar, has a soft blurred effect. The tab bar at the top are
+also pill-shaped, not connected to the document below it. In general, text has a
+lot of breathing room, with wide margins and line spacing. To emulate this look,
+we'll need to hide some of the default Obsidian elements.
+
+Crust: #222222
+Sidebar bg: #1C1C1C
+Sidebar fg: #B3B3B3
+Sidebar border: #323231
+Document bg: #222222
+Document fg: #F4F4F4
+
+*/
+
+:is(div.app-container, #x) {
+    background-color: rgba(34, 34, 34, 0.6);
+}
+
+/* Highlight the ribbon for later */
+:is(.workspace-ribbon, #x) {
+    outline: 2px solid rgba(255, 0, 0, 0.2);
+    display: none;
+}
+
+/* Hide the status bar */
+:is(.status-bar, #x) {
+    display: none;
+}
+
+/* Hide the vault switcher */
+:is(.workspace-drawer-vault-switcher, #x) {
+    display: none;
+}
+
+/* Hide the help button */
+:is(.workspace-drawer-vault-actions .clickable-icon:first-of-type, #x) {
+    display: none;
+}
+
+/* Hide the navigation header */
+:is(.workspace-split.mod-sidedock.mod-left-split .nav-header, #x) {
+    display: none;
+}
+
+/* Make the settings icon float bottom right and hide it while not hovering
+ * over the sidebar */
+:is(.workspace-split.mod-sidedock.mod-left-split, #x) {
+
+    & .workspace-sidedock-vault-profile {
+        display: contents;
+
+        & .workspace-drawer-vault-actions {
+            position: absolute;
+            bottom: 0.8em;
+            right: 0.8em;
+            opacity: 0;
+            z-index: 10;
+        }
+    }
+
+    &:hover .workspace-drawer-vault-actions {
+        opacity: 1;
+        transition: opacity 0.3s ease-in-out;
+    }
+
+}
+
+/* Left side bar, variant 1: full height */
+disabled:is(.workspace-split.mod-sidedock.mod-left-split, #x) {
+
+    /* Obsidian sets a translucent !important background on elements when
+     * translucent mode is on */
+    background-color: #1c1c1c !important;
+
+    border: 2px solid #323232;
+
+    /* Set border radius to match the application window, and give it some spacing */
+    border-radius: 8px;
+    height: auto;
+    margin: 0.4em;
+
+    /* The top "tab" area overlaps with the application's close, minimize and
+       maximize buttons, so we need to add some padding to the top */
+    & .workspace-tab-header-container {
+
+        /* The collapse button needs to be position: absolute, so this container needs to be 
+         * position: relative. It already is, but we set it to make sure. */
+        position: relative;
+
+        /* Obsidian uses a static height for the tab header, but the tab header also contains the
+         * collapse button, which I want further up in the sidebar. */
+        height: auto;
+
+        /* Obsidian also sets a calculated padding-left on this element to
+         * center the buttons in .workspace-tab-header-container-inner. Since
+         * we're adjusting the padding of these buttons, this padding no longet
+         * matches. Let's remove it. */
+        padding: 0;
+
+        justify-content: center;
+        gap: 0.4em;
+
+        /* This is the tab container, it has the files, search, bookmarks,
+         * tags, and properties buttons. */
+        & .workspace-tab-header-container-inner {
+
+            display: contents;
+
+            & .workspace-tab-header.tappable {
+
+                /* Set a margin-top to move the tab buttons down from the
+                 * close/minimize application buttons */
+                margin-top: 2.4em;
+
+                & .workspace-tab-header-inner {
+
+                    /* The tab buttons have a weird padding by default, kind of
+                     * smushed together. Let's give it some breating room. */
+                    padding: 8px;
+                }
+            }
+        }
+
+
+        /* This is the collapse button. It should be positioned top-left in the sidebar. */
+        & .sidebar-toggle-button {
+
+            /* Place the button top-right */
+            position: absolute;
+            top: 0.4em;
+            right: 0.4em;
+            padding: 0;
+
+            /* Obsidian sets a static height on this element of height "tab bar
+             * height". Let's remove it. */
+            height: unset;
+
+            /* Move the collapse button further up */
+            & .clickable-icon {
+                padding: 0;
+                align-items: start;
+            }
+
+        }
+    }
+
+    & .workspace-tab-container {
+        margin-top: 0.2em;
+    }
+}
+
+/* Left side bar, variant 2: below application buttons */
+disabled:is(.workspace-split.mod-sidedock.mod-left-split, #x) {
+
+    /* Obsidian sets a translucent !important background on elements when
+     * translucent mode is on */
+    background-color: #1c1c1c !important;
+
+    border: 2px solid #323232;
+
+    /* Set border radius to match the application window, and give it some spacing */
+    border-radius: 8px;
+    height: auto;
+    margin: 2.6em 0.6em 0.6em 0.6em;
+
+    /* The top "tab" area overlaps with the application's close, minimize and
+       maximize buttons, so we need to add some padding to the top */
+    & .workspace-tab-header-container {
+
+        /* The collapse button needs to be position: absolute, so this container needs to be 
+         * position: relative. It already is, but we set it to make sure. */
+        position: relative;
+
+        /* Obsidian uses a static height for the tab header, but the tab header also contains the
+         * collapse button, which I want further up in the sidebar. */
+        height: auto;
+
+        /* Obsidian also sets a calculated padding-left on this element to
+         * center the buttons in .workspace-tab-header-container-inner. Since
+         * we're adjusting the padding of these buttons, this padding no longet
+         * matches. Let's remove it. */
+        padding: 0;
+
+        justify-content: center;
+        gap: 0.4em;
+
+        /* This is the tab container, it has the files, search, bookmarks,
+         * tags, and properties buttons. */
+        & .workspace-tab-header-container-inner {
+
+            display: contents;
+
+            & .workspace-tab-header.tappable {
+
+                /* Set a margin-top to move the tab buttons down from the
+                 * close/minimize application buttons */
+                margin-top: 0.4em;
+
+                & .workspace-tab-header-inner {
+
+                    /* The tab buttons have a weird padding by default, kind of
+                     * smushed together. Let's give it some breating room. */
+                    padding: 8px;
+                }
+            }
+        }
+
+
+        /* This is the collapse button. It should be positioned top-left in the sidebar. */
+        & .sidebar-toggle-button {
+
+            /* Place the button top-right */
+            position: absolute;
+            top: 0.4em;
+            right: 0.4em;
+            padding: 0;
+
+            /* Obsidian sets a static height on this element of height "tab bar
+             * height". Let's remove it. */
+            height: unset;
+
+            /* Move the collapse button further up */
+            & .clickable-icon {
+                padding: 0;
+                align-items: start;
+            }
+
+        }
+    }
+
+    & .workspace-tab-container {
+        margin-top: 0.2em;
+    }
+}
+
+/* Left side bar, variant 3: tab buttons above sidebar */
+:is(.workspace-split.mod-sidedock.mod-left-split, #x) {
+
+    /* Obsidian sets a translucent !important background on elements when
+     * translucent mode is on */
+    background-color: #1c1c1c !important;
+
+    border: 2px solid #323232;
+
+    /* Set border radius to match the application window, and give it some spacing */
+    border-radius: 8px;
+    height: auto;
+    margin: 2.6em 0.9em 0.6em 0.6em;
+
+    /* Lets try something, lets move the tabs above the sidebar container */
+    & .workspace-tabs {
+        margin-top: -2.4em;
+    }
+
+    /* The top "tab" area overlaps with the application's close, minimize and
+       maximize buttons, so we need to add some padding to the top */
+    & .workspace-tab-header-container {
+
+        /* The collapse button needs to be position: absolute, so this container needs to be 
+         * position: relative. It already is, but we set it to make sure. */
+        position: relative;
+
+        /* Obsidian uses a static height for the tab header, but the tab header also contains the
+         * collapse button, which I want further up in the sidebar. */
+        height: auto;
+
+        /* Obsidian also sets a calculated padding-left on this element to
+         * center the buttons in .workspace-tab-header-container-inner. Since
+         * we're adjusting the padding of these buttons, this padding no longet
+         * matches. Let's remove it. */
+        padding: 0;
+
+        justify-content: center;
+        gap: 0.4em;
+
+        /* This is the tab container, it has the files, search, bookmarks,
+         * tags, and properties buttons. */
+        & .workspace-tab-header-container-inner {
+
+            display: contents;
+
+            & .workspace-tab-header.tappable {
+
+                /* Set a margin-top to move the tab buttons down from the
+                 * close/minimize application buttons */
+                /* margin-top: 2.4em; */
+
+                & .workspace-tab-header-inner {
+
+                    /* The tab buttons have a weird padding by default, kind of
+                     * smushed together. Let's give it some breating room. */
+                    padding: 8px;
+                }
+            }
+        }
+
+
+        /* This is the collapse button. It should be positioned top-left in the sidebar. */
+        & .sidebar-toggle-button {
+
+            /* Place the button top-right */
+            position: absolute;
+            top: 0.4em;
+            right: 0.4em;
+            padding: 0;
+
+            /* Obsidian sets a static height on this element of height "tab bar
+             * height". Let's remove it. */
+            height: unset;
+
+            /* Move the collapse button further up */
+            & .clickable-icon {
+                padding: 0;
+                align-items: start;
+            }
+
+        }
+    }
+
+    & .workspace-tab-container {
+        margin-top: 0.2em;
+    }
+}
+
+/* Main document font */
+:is([data-type="markdown"], #x) {
+    font-family: "Avenir Next", "Avenir", system-ui;
+    line-height: 1.5;
+
+    /* Unset Obsidian's rules */
+    & .markdown-source-view .cm-scroller {
+        line-height: unset;
+    }
+    
+    & .cm-s-obsidian {
+        line-height: unset;
+    }
+}
+
+/* Metadata padding */
+:is(.metadata-container, #x) {
+    padding: 0;
+
+    & .metadata-property {
+        padding: 0;
+    }
+}
+
+/* nav files panel */
+d:is(.nav-files-container, #x) {
+    & .tree-item .tree-item-self {
+        padding: 0.6em 0 0.6em 1em;
+        margin: 0em 0em 0em 1em;
+    }
+}
+
+/* @scope (:is([data-type="markdown"], #x)) { */
+/**/
+/*     & p { */
+/*         font-size: clamp(1rem, 2.3vw, 2rem); */
+/*     } */
+/**/
+/*     & :is(.markdown-preview-sizer, .cm-sizer) { */
+/*         font-family: "Alegreya", system-ui; */
+/*         max-width: 60ex; */
+/*         border: 1px solid red; */
+/*     } */
+/**/
+/*     & h1 { */
+/*         font-size: 4.3cqw; */
+/*         margin-left: 4cqw; */
+/*         font-family: 'Neuton'; */
+/*         font-style: normal; */
+/*         font-weight: 400; */
+/*         font-style: normal; */
+/*         line-height: 1.45; */
+/*         letter-spacing: 0.01em; */
+/*         font-variant: normal; */
+/*         margin-block-start: 0; */
+/*         margin-block-end: 0; */
+/*         margin-bottom: 0.5em; */
+/*         font-kerning: normal; */
+/*     } */
+/* } */
+
+
+/* Main pill */
+/* .view-content { */
+/**/
+/*     /* This would be the pill container */ */
+/*     & .markdown-source-view.mod-cm6 > .cm-editor, */
+/*     & .markdown-preview-view */
+/*     { */
+/*         box-sizing: border-box; */
+/*         padding: 1em; */
+/*     } */
+/**/
+/**/
+/*     /* The sizer is the actual document pill */ */
+/*     & .markdown-preview-view.is-readable-line-width .markdown-preview-sizer, */
+/*     & .markdown-source-view.is-readable-line-width .cm-sizer */
+/*     { */
+/**/
+/*         /* Enable 'cqw' and 'cqh' in the pill */ */
+/*         /*container: doc / inline-size;*/ */
+/**/
+/*         /* Not sure if this makes a difference, but it could speed up */
+/*          * rendering, theoretically. */ */
+/*         /*contain: style;*/ */
+/**/
+/*         /* Pill */ */
+/*         border-radius: 0.7em; */
+/**/
+/*         /* Move this into theme */ */
+/*         background-color: oklch(95.53% 0.0197 55.13); */
+/*         /*border: 1px solid oklch(99% 0.0106 102.13);*/ */
+/**/
+/*         /* With the transparent header, we need extra spacing over the pill */ */
+/*         margin-top: 8cqh; */
+/**/
+/*         /* Center pill */ */
+/*         margin-left: auto; */
+/*         margin-right: auto; */
+/*         max-width: 700px; */
+/**/
+/**/
+/**/
+/**/
+/*         /* Pretty shadow around the pill */ */
+/**/
+/*         /* Strong */ */
+/*         /*box-shadow: rgba(0, 0, 0, 0.25) 0px 54px 55px, rgba(0, 0, 0, 0.12) 0px -12px 30px, rgba(0, 0, 0, 0.12) 0px 4px 6px, rgba(0, 0, 0, 0.17) 0px 12px 13px, rgba(0, 0, 0, 0.09) 0px -3px 5px;*/ */
+/**/
+/*         /* Medium */ */
+/*         /*box-shadow: rgba(50, 50, 93, 0.25) 0px 6px 12px -2px, rgba(0, 0, 0, 0.3) 0px 3px 7px -3px;*/ */
+/**/
+/*         /* Soft */ */
+/*         /*box-shadow: rgba(0, 0, 0, 0.24) 0px 3px 8px;*/ */
+/**/
+/*         /* Defined */ */
+/*         /*box-shadow: rgba(0, 0, 0, 0.07) 0px 1px 2px, rgba(0, 0, 0, 0.07) 0px 2px 4px, rgba(0, 0, 0, 0.07) 0px 4px 8px, rgba(0, 0, 0, 0.07) 0px 8px 16px, rgba(0, 0, 0, 0.07) 0px 16px 32px, rgba(0, 0, 0, 0.07) 0px 32px 64px;*/ */
+/**/
+/*         /* Less defined */ */
+/*         /*box-shadow: rgba(0, 0, 0, 0.2) 0px 12px 28px 0px, rgba(0, 0, 0, 0.1) 0px 2px 4px 0px, rgba(255, 255, 255, 0.05) 0px 0px 0px 1px inset;*/ */
+/**/
+/*         /* Very physical */ */
+/*         box-shadow: rgba(0, 0, 0, 0.4) 0px 2px 4px, rgba(0, 0, 0, 0.3) 0px 7px 13px -3px, rgba(0, 0, 0, 0.2) 0px -3px 0px inset; */
+/**/
+/**/
+/*         /* Remove the massive empty space at the bottom of each document */ */
+/*         padding-bottom: 3em !important; */
+/**/
+/*         /* Since we don't have any padding, add some margin so we're not */
+/*          * obstructed by the status bar. */ */
+/*         margin-bottom: 3em; */
+/**/
+/*     } */
+/**/
+/**/
+/**/
+/* } */
+
+
+/*@scope (:is(.modal:not(.mod-settings), #x)) {*/
+/**/
+/*    & {*/
+/*        container-type: inline-size;*/
+/*    }*/
+/**/
+/*    & h1 {*/
+/*        font-size: 4cqw;*/
+/*        font-family: 'Neuton';*/
+/*        font-style: normal;*/
+/*        font-weight: 400;*/
+/*        font-style: normal;*/
+/*        line-height: 1.45;*/
+/*        letter-spacing: 0.01em;*/
+/*        font-variant: normal;*/
+/*        margin-block-start: 0;*/
+/*        margin-block-end: 0;*/
+/*        margin-bottom: 0.5em;*/
+/*        font-kerning: normal;*/
+/*    }*/
+/**/
+/*    & {*/
+/*        font-family: 'Alegreya';*/
+/*        font-size: 3.2cqw;*/
+/*        font-weight: 400;*/
+/*        line-height: 1.45;*/
+/*        font-synthesis: none;*/
+/*        text-rendering: optimizeLegibility;*/
+/*        font-kerning: normal;*/
+/*        text-align: justify;*/
+/*        hyphens: auto;*/
+/*        text-wrap: pretty;*/
+/*        margin-block-start: 0;*/
+/*        margin-block-end: 0;*/
+/*    }*/
+/**/
+/*}*/
+
+
+
+/* Settings window */
+/*@scope (:is(.modal.mod-settings, #x)) {*/
+/*    & > .modal-content > .vertical-tab-header {*/
+/*        border: none;*/
+/*    }*/
+/*}*/
+
+
+/* Colors on outer stuff */
+/* .theme-light { */
+/*     --color-crust: oklch(98.5% 0.0106 55.13); */
+/*     --background-primary: var(--color-crust); */
+/*     --background-secondary: var(--color-crust); */
+/*     --titlebar-background-focused: var(--color-crust); */
+/*     --color-base-05: var(--color-crust); */
+/*     --divider-color-hover: red; */
+/**/
+/*     & .workspace-leaf .view-header, */
+/*     & .workspace-leaf.mod-active .view-header */
+/*     { */
+/*         position: absolute; */
+/*         width: 100%; */
+/*         background-color: oklch(98.5% 0.006 55.13 / 75%); */
+/*         backdrop-filter: blur(4px); */
+/*         box-shadow: 0 4px 30px rgba(0, 0, 0, 0.1); */
+/**/
+/*         & > .view-header-title-container::after { */
+/*             display: none; */
+/*         } */
+/*     } */
+/**/
+/* } */
+
+
+/* General layout stuff outside of the document pill */
+body {
+    --tab-radius-active: 6px;
+    --divider-width: 0px;
+    --divider-width-hover: 4px;
+
+    /* Left ribbon border */
+    & .workspace-ribbon.mod-left.is-collapsed {
+        border: none;
+    }
+
+    & .workspace-split.mod-right-split > .workspace-leaf-resize-handle {
+        border: none;
+
+        &:hover {
+            border: none;
+        }
+    }
+
+}
+
+
+
+/* Paragraphs */
+/* :is(p,.markdown-source-view.mod-cm6.is-readable-line-width .cm-line) */
+/* { */
+/*     .theme-dark .markdown-rendered &, */
+/*     .theme-dark .markdown-source-view & */
+/*     { */
+/*         color: oklch(38.7% 0.0197 235.72); */
+/*     } */
+/**/
+/*     .theme-light .markdown-rendered &, */
+/*     .theme-light .markdown-source-view & */
+/*     { */
+/*         color: oklch(38.7% 0.0197 235.72); */
+/*     } */
+/**/
+/*     font-family: 'Alegreya'; */
+/*     font-size: max(0.8em, var(--l-size-10-cqw)); */
+/*     font-weight: 400; */
+/*     line-height: 1.45; */
+/*     font-synthesis: none; */
+/*     text-rendering: optimizeLegibility; */
+/*     font-kerning: normal; */
+/*     text-align: justify; */
+/*     hyphens: auto; */
+/*     text-wrap: pretty; */
+/*     margin-block-start: 0; */
+/*     margin-block-end: 0; */
+/**/
+/*     @container doc (max-width: 699px) { */
+/*         & { */
+/*             padding-left: 5cqw; */
+/*             padding-right: 5cqw; */
+/*         } */
+/*     } */
+/*     @container doc (min-width: 700px) { */
+/*         & { */
+/*             padding-left: 35px; */
+/*             padding-right: 35px; */
+/*         } */
+/*     } */
+/* } */
+
+
+/* .inline-title { */
+/*     -font-family: 'Alegreya Sans'; */
+/*     -font-family: 'Work Sans'; */
+/*     font-family: 'Raleway'; */
+/*     -font-family: 'Avenir Next'; */
+/*     text-align: center; */
+/*     font-size: clamp(18px, 4cqw, 28px); */
+/*     font-weight: 400; */
+/*     line-height: 1.45; */
+/*     letter-spacing: 0; */
+/*     font-variant: normal; */
+/*     padding-top: calc(0.5cqh + 1cqw); */
+/*     padding-bottom: calc(1cqh + 2cqw); */
+/*     margin-top: 2cqh; */
+/*     margin-bottom: 2cqh; */
+/*     margin-left: 3cqw; */
+/*     margin-right: 3cqw; */
+/*     font-style: normal; */
+/*     border-bottom: 1px solid white; */
+/**/
+/*     .theme-dark & { */
+/*         color: oklch(34.49% 0.0197 286.31); */
+/*         border-bottom: 2px dashed oklch(0% 0 0 / 10%); */
+/*     } */
+/**/
+/*     .theme-light & { */
+/*         color: oklch(34.49% 0.0197 286.31); */
+/*     } */
+/* } */
+
+
+h1 {
+    .markdown-rendered & {
+        /*font-size: clamp(1.2em, 4.3cqw, 3em);*/
+        font-size: max(1.2em, var(--l-size-13-cqw));
+        margin-left: 4cqw;
+        font-family: 'Neuton';
+        /*font-family: 'Quando';*/
+        font-style: normal;
+        font-weight: 400;
+        font-style: normal;
+        line-height: 1.45;
+        letter-spacing: 0.01em;
+        font-variant: normal;
+        margin-block-start: 0;
+        margin-block-end: 0;
+        margin-bottom: 0.5em;
+        font-kerning: normal;
+    }
+    .theme-dark & {
+        color: oklch(33.31% 0.0423 222.82);
+    }
+    .theme-light & {
+        color: oklch(33.31% 0.0423 222.82);
+    }
+}
+
+
+h2 {
+
+    .theme-dark .markdown-rendered & {
+        color: oklch(33.31% 0.0423 222.82);
+    } 
+    .theme-light .markdown-rendered & {
+        color: oklch(33.31% 0.0423 222.82);
+    } 
+
+    .markdown-rendered & {
+        font-family: 'Neuton';
+        /*font-size: max(1em, 3.888cqw) !important;*/
+        font-size: max(1.2em, var(--l-size-12-cqw)) !important;
+        font-weight: 400;
+        line-height: 1.45;
+        letter-spacing: 0;
+        font-variant: normal;
+        margin-block-start: 0;
+        margin-block-end: 0;
+        font-style: normal;
+        margin-bottom: 0.5em;
+        margin-left: 4cqw;
+        font-kerning: normal;
+    }
+}
+
+
+h3 {
+    .theme-dark .markdown-rendered & {
+        color: oklch(33.31% 0.0423 222.82);
+    } 
+    .theme-light .markdown-rendered & {
+        color: oklch(33.31% 0.0423 222.82);
+    } 
+
+    .markdown-rendered & {
+        font-family: 'Neuton';
+        font-size: max(1em, var(--l-size-11-cqw)) !important;
+        font-weight: 400;
+        line-height: 1.45;
+        letter-spacing: 0;
+        font-variant: normal;
+        margin-block-start: 0;
+        margin-block-end: 0;
+        font-style: normal;
+        margin-bottom: 0.5em;
+        margin-left: 4cqw;
+        font-kerning: normal;
+    }
+}
+
+
+h4 {
+    .theme-dark .markdown-rendered & {
+        color: oklch(33.31% 0.0423 222.82);
+    } 
+    .theme-light .markdown-rendered & {
+        color: oklch(33.31% 0.0423 222.82);
+    } 
+
+    .markdown-rendered & {
+        font-family: 'Neuton';
+        font-size: max(1em, var(--l-size-10-cqw)) !important;
+        font-weight: 600;
+        line-height: 1.45;
+        letter-spacing: 0;
+        font-variant: normal;
+        margin-block-start: 0;
+        margin-block-end: 0;
+        font-style: normal;
+        margin-bottom: 0.5em;
+        margin-left: 4cqw;
+        font-kerning: normal;
+    }
+}
+
+h5 {
+    .theme-dark .markdown-rendered & {
+        color: oklch(33.31% 0.0423 222.82);
+    } 
+    .theme-light .markdown-rendered & {
+        color: oklch(33.31% 0.0423 222.82);
+    } 
+
+    .markdown-rendered & {
+        font-family: 'Neuton';
+        font-size: max(1em, var(--l-size-10-cqw)) !important;
+        font-weight: 400;
+        line-height: 1.45;
+        letter-spacing: 0;
+        font-variant: italic;
+        margin-block-start: 0;
+        margin-block-end: 0;
+        font-style: normal;
+        margin-bottom: 0.5em;
+        margin-left: 4cqw;
+        font-kerning: normal;
+    }
+}
+
+
+
+/* Code Blocks */
+/* body { */
+/*     ---code-background: oklch(91.53% 0.0250 55.13); */
+/*     --code-background: oklch(91.53% 0.0257 55.13); */
+/**/
+/*     /* This part is not possible to do in edit mode. */ */
+/*     & .markdown-rendered pre { */
+/*         border-radius: 5px; */
+/*         margin-left: 5px; */
+/*         margin-right: 5px; */
+/*         box-shadow: rgba(60, 64, 67, 0.3) 0px 1px 2px 0px, rgba(60, 64, 67, 0.15) 0px 1px 3px 1px; */
+/*     } */
+/**/
+/*     & .markdown-rendered pre code, */
+/*     & .markdown-source-view.mod-cm6 .HyperMD-codeblock.cm-line { */
+/*             border-radius: 0px; */
+/*             font-family: "IBM Plex Mono"; */
+/*             line-height: 1.4; */
+/*             font-weight: 400; */
+/*             font-size: clamp(0.6em, 2.2cqw, 1.5em); */
+/*             font-kerning: none; */
+/*             text-align: left; */
+/*     } */
+/**/
+/*     pre > code { */
+/*         .markdown-rendered & { */
+/*             overflow: scroll; */
+/*             text-wrap: nowrap; */
+/*         } */
+/*     } */
+/* } */
+
+
+/* :not(pre) > code, */
+/* .cm-inline-code */
+/* { */
+/*     .markdown-rendered &, */
+/*     .markdown-source-view.mod-cm6 & */
+/*     { */
+/*         background-color: oklch(0% 0 0 / 2%); */
+/*         color: oklch(45% 0 0); */
+/*         font-family: 'IBM Plex Mono'; */
+/*         font-size: clamp(11.6px, 2.4cqw, 16.8px); */
+/*         font-weight: 400; */
+/*         line-height: 1.45; */
+/*         font-synthesis: none; */
+/*         text-rendering: optimizeLegibility; */
+/*         font-kerning: normal; */
+/*     } */
+/* } */
+
+
+/* ol { */
+/*     .markdown-rendered & { */
+/*         list-style-type: none; */
+/*         counter-set: item 0; */
+/*         margin-top: 3cqh; */
+/*         margin-bottom: 3cqh; */
+/*     } */
+/**/
+/*     .markdown-rendered & li { */
+/**/
+/*         font-family: 'Alegreya'; */
+/*         font-size: clamp(14px, 3.1cqw, 22px); */
+/*         font-weight: 400; */
+/*         line-height: 1.45; */
+/*         font-synthesis: none; */
+/*         text-rendering: optimizeLegibility; */
+/*         font-kerning: normal; */
+/*         text-align: justify; */
+/**/
+/*         .theme-dark .markdown-rendered & { */
+/*             color: oklch(34.49% 0.0197 286.31); */
+/*         } */
+/*         .theme-light .markdown-rendered & { */
+/*             color: oklch(34.49% 0.0197 286.31); */
+/*         } */
+/**/
+/*         margin-inline-start: 0; */
+/*         padding-left: 5cqw; */
+/**/
+/*         @container doc (max-width: 699px) { */
+/*             & { */
+/*                 margin-inline-start: 5cqw; */
+/*                 margin-inline-end: 5cqw; */
+/*             } */
+/*         } */
+/*         @container doc (min-width: 700px) { */
+/*             & { */
+/*                 margin-left: auto; */
+/*                 margin-right: auto; */
+/*                 max-width: calc(700px * 0.9); */
+/*             } */
+/*         } */
+/**/
+/*         /* Space between elements */ */
+/*         &:not(:last-child) { */
+/*             margin-bottom: 1.5cqh; */
+/*         } */
+/**/
+/*         /* Pretty numering */ */
+/*         &::before { */
+/*             counter-increment: item; */
+/*             content: counter(item); */
+/*             font-family: "Concourse Index"; */
+/*             position: absolute; */
+/*             left: 0; */
+/*         } */
+/*     } */
+/* } */
+
+
+a {
+    .markdown-rendered &.internal-link,
+    .markdown-source-view.mod-cm6 .cm-link &.cm-underline
+    {
+        text-decoration-line: none;
+        color: oklch(28.7% 0.0197 235.72);
+        font-family: "Spectral SC";
+        font-weight: 500;
+        font-size: 90%;
+        letter-spacing: 0.025cqw;
+    }
+
+    .markdown-rendered &.external-link {
+        text-decoration-line: none;
+        color: oklch(28.7% 0.0197 235.72);
+        font-family: "Spectral SC";
+        font-weight: 500;
+        font-size: 90%;
+        letter-spacing: 0.025cqw;
+        background-image: none;
+        padding-inline-end: 0;
+    }
+
+}
+
+
+.callout {
+    .markdown-rendered & {
+        color: oklch(2% 0 0);
+        font-family: "monospace";
+        font-weight: 400;
+        font-size: 90%;
+        mix-blend-mode: normal;
+    }
+}
+
+
+
+
+
+/* Spaces between elements */
+
+/* .markdown-preview-sizer > :not(.mod-ui) + :has(> h1) { */
+/*     margin-top: 2rem; */
+/* } */
+/* .markdown-preview-sizer > :not(.mod-ui, :has(h1)) + :has(> h2) { */
+/*     margin-top: 2rem; */
+/* } */
+/* .markdown-preview-sizer > :not(.mod-ui, :has(h1), :has(h2)) + :has(> h3) { */
+/*     margin-top: 2rem; */
+/* } */
+/* .markdown-preview-sizer > :not(.mod-ui, :has(h1), :has(h2), :has(h3)) + :has(> h4) { */
+/*     margin-top: 2rem; */
+/* } */
+/* .markdown-preview-sizer > :not(.mod-ui, :has(h1), :has(h2), :has(h3), :has(h4)) + :has(> h5) { */
+/*     margin-top: 2rem; */
+/* } */
+
+/* Between H2 and p */
+/* .markdown-rendered :has(h2) + :has(p) { */
+/*     margin-block-start: 0.5rem; */
+/* } */
+
+
+/*@scope (:is(.callout, #yes)) {*/
+/**/
+/*    &[data-callout="warning"] {*/
+/*        background-color: oklch(95.53% 0.0197 55.13);*/
+/*        position: relative;*/
+/*        isolation: isolate;*/
+/**/
+/*        &::after {*/
+/*            content: '';*/
+/*            position: absolute;*/
+/*            inset: 0;*/
+/*            background: #F79256;*/
+/*            z-index: -1;*/
+/*        }*/
+/*    }*/
+/**/
+/*}*/
