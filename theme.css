@@ -85,9 +85,8 @@ div.modal-container
     div.modal-close-button
     div.modal-header
       div.modal-title
-    div.modal-content
+    div.modal-content[.my-plugin-update-modal-container,...]
       <content>
-
 
 
 Some important notes:
@@ -145,7 +144,8 @@ Document fg: #F4F4F4
 }
 
 /* Hide the navigation header */
-:is(.workspace-split.mod-sidedock.mod-left-split .nav-header, #x) {
+/* Broken */
+x:is(.workspace-split.mod-sidedock.mod-left-split .nav-header, #x) {
     display: none;
 }
 
@@ -453,11 +453,36 @@ disabled:is(.workspace-split.mod-sidedock.mod-left-split, #x) {
     }
 }
 
+:is(body,#x) {
+    --font-interface: "Avenir Next", "Avenir", system-ui;
+    --nav-item-size: 15px;
+    --nav-item-children-margin-start: 0.5em;
+    --nav-item-parent-padding: 0.4em 1.2em; 
+    --nav-item-padding: 0.4em 1.2em;
+}
+
 /* nav files panel */
-d:is(.nav-files-container, #x) {
-    & .tree-item .tree-item-self {
-        padding: 0.6em 0 0.6em 1em;
-        margin: 0em 0em 0em 1em;
+:is(.nav-files-container, #x) {
+    /* & .tree-item .tree-item-self { */
+    /*     padding-top: 0.6em; */
+    /*     padding-bottom: 0.6em; */
+    /* } */
+
+    & .tree-item-children {
+        border-inline-start: none;
+    }
+
+    & .tree-item-self.nav-file:not(:is([data-path$=".md"])) {
+        color: #808080;
+    }
+
+    & :is([data-path$=".png"], [data-path$=".jpg"], [data-path$=".jpeg"], [data-path$=".gif"], [data-path$=".svg"], [data-path$=".pdf"], [data-path$=".webp"]) {
+        color: #808080;
+
+        /* &::before { */
+        /*     content: "🖼️ "; */
+        /*     margin-right: 0.4em; */
+        /* } */
     }
 }
 
@@ -739,132 +764,132 @@ body {
 /* } */
 
 
-h1 {
-    .markdown-rendered & {
-        /*font-size: clamp(1.2em, 4.3cqw, 3em);*/
-        font-size: max(1.2em, var(--l-size-13-cqw));
-        margin-left: 4cqw;
-        font-family: 'Neuton';
-        /*font-family: 'Quando';*/
-        font-style: normal;
-        font-weight: 400;
-        font-style: normal;
-        line-height: 1.45;
-        letter-spacing: 0.01em;
-        font-variant: normal;
-        margin-block-start: 0;
-        margin-block-end: 0;
-        margin-bottom: 0.5em;
-        font-kerning: normal;
-    }
-    .theme-dark & {
-        color: oklch(33.31% 0.0423 222.82);
-    }
-    .theme-light & {
-        color: oklch(33.31% 0.0423 222.82);
-    }
-}
+/* h1 { */
+/*     .markdown-rendered & { */
+/*         /*font-size: clamp(1.2em, 4.3cqw, 3em);*/ */
+/*         font-size: max(1.2em, var(--l-size-13-cqw)); */
+/*         margin-left: 4cqw; */
+/*         font-family: 'Neuton'; */
+/*         /*font-family: 'Quando';*/ */
+/*         font-style: normal; */
+/*         font-weight: 400; */
+/*         font-style: normal; */
+/*         line-height: 1.45; */
+/*         letter-spacing: 0.01em; */
+/*         font-variant: normal; */
+/*         margin-block-start: 0; */
+/*         margin-block-end: 0; */
+/*         margin-bottom: 0.5em; */
+/*         font-kerning: normal; */
+/*     } */
+/*     .theme-dark & { */
+/*         color: oklch(33.31% 0.0423 222.82); */
+/*     } */
+/*     .theme-light & { */
+/*         color: oklch(33.31% 0.0423 222.82); */
+/*     } */
+/* } */
 
 
-h2 {
-
-    .theme-dark .markdown-rendered & {
-        color: oklch(33.31% 0.0423 222.82);
-    } 
-    .theme-light .markdown-rendered & {
-        color: oklch(33.31% 0.0423 222.82);
-    } 
-
-    .markdown-rendered & {
-        font-family: 'Neuton';
-        /*font-size: max(1em, 3.888cqw) !important;*/
-        font-size: max(1.2em, var(--l-size-12-cqw)) !important;
-        font-weight: 400;
-        line-height: 1.45;
-        letter-spacing: 0;
-        font-variant: normal;
-        margin-block-start: 0;
-        margin-block-end: 0;
-        font-style: normal;
-        margin-bottom: 0.5em;
-        margin-left: 4cqw;
-        font-kerning: normal;
-    }
-}
-
-
-h3 {
-    .theme-dark .markdown-rendered & {
-        color: oklch(33.31% 0.0423 222.82);
-    } 
-    .theme-light .markdown-rendered & {
-        color: oklch(33.31% 0.0423 222.82);
-    } 
-
-    .markdown-rendered & {
-        font-family: 'Neuton';
-        font-size: max(1em, var(--l-size-11-cqw)) !important;
-        font-weight: 400;
-        line-height: 1.45;
-        letter-spacing: 0;
-        font-variant: normal;
-        margin-block-start: 0;
-        margin-block-end: 0;
-        font-style: normal;
-        margin-bottom: 0.5em;
-        margin-left: 4cqw;
-        font-kerning: normal;
-    }
-}
+/* h2 { */
+/**/
+/*     .theme-dark .markdown-rendered & { */
+/*         color: oklch(33.31% 0.0423 222.82); */
+/*     }  */
+/*     .theme-light .markdown-rendered & { */
+/*         color: oklch(33.31% 0.0423 222.82); */
+/*     }  */
+/**/
+/*     .markdown-rendered & { */
+/*         font-family: 'Neuton'; */
+/*         /*font-size: max(1em, 3.888cqw) !important;*/ */
+/*         font-size: max(1.2em, var(--l-size-12-cqw)) !important; */
+/*         font-weight: 400; */
+/*         line-height: 1.45; */
+/*         letter-spacing: 0; */
+/*         font-variant: normal; */
+/*         margin-block-start: 0; */
+/*         margin-block-end: 0; */
+/*         font-style: normal; */
+/*         margin-bottom: 0.5em; */
+/*         margin-left: 4cqw; */
+/*         font-kerning: normal; */
+/*     } */
+/* } */
 
 
-h4 {
-    .theme-dark .markdown-rendered & {
-        color: oklch(33.31% 0.0423 222.82);
-    } 
-    .theme-light .markdown-rendered & {
-        color: oklch(33.31% 0.0423 222.82);
-    } 
+/* h3 { */
+/*     .theme-dark .markdown-rendered & { */
+/*         color: oklch(33.31% 0.0423 222.82); */
+/*     }  */
+/*     .theme-light .markdown-rendered & { */
+/*         color: oklch(33.31% 0.0423 222.82); */
+/*     }  */
+/**/
+/*     .markdown-rendered & { */
+/*         font-family: 'Neuton'; */
+/*         font-size: max(1em, var(--l-size-11-cqw)) !important; */
+/*         font-weight: 400; */
+/*         line-height: 1.45; */
+/*         letter-spacing: 0; */
+/*         font-variant: normal; */
+/*         margin-block-start: 0; */
+/*         margin-block-end: 0; */
+/*         font-style: normal; */
+/*         margin-bottom: 0.5em; */
+/*         margin-left: 4cqw; */
+/*         font-kerning: normal; */
+/*     } */
+/* } */
 
-    .markdown-rendered & {
-        font-family: 'Neuton';
-        font-size: max(1em, var(--l-size-10-cqw)) !important;
-        font-weight: 600;
-        line-height: 1.45;
-        letter-spacing: 0;
-        font-variant: normal;
-        margin-block-start: 0;
-        margin-block-end: 0;
-        font-style: normal;
-        margin-bottom: 0.5em;
-        margin-left: 4cqw;
-        font-kerning: normal;
-    }
-}
 
-h5 {
-    .theme-dark .markdown-rendered & {
-        color: oklch(33.31% 0.0423 222.82);
-    } 
-    .theme-light .markdown-rendered & {
-        color: oklch(33.31% 0.0423 222.82);
-    } 
+/* h4 { */
+/*     .theme-dark .markdown-rendered & { */
+/*         color: oklch(33.31% 0.0423 222.82); */
+/*     }  */
+/*     .theme-light .markdown-rendered & { */
+/*         color: oklch(33.31% 0.0423 222.82); */
+/*     }  */
+/**/
+/*     .markdown-rendered & { */
+/*         font-family: 'Neuton'; */
+/*         font-size: max(1em, var(--l-size-10-cqw)) !important; */
+/*         font-weight: 600; */
+/*         line-height: 1.45; */
+/*         letter-spacing: 0; */
+/*         font-variant: normal; */
+/*         margin-block-start: 0; */
+/*         margin-block-end: 0; */
+/*         font-style: normal; */
+/*         margin-bottom: 0.5em; */
+/*         margin-left: 4cqw; */
+/*         font-kerning: normal; */
+/*     } */
+/* } */
 
-    .markdown-rendered & {
-        font-family: 'Neuton';
-        font-size: max(1em, var(--l-size-10-cqw)) !important;
-        font-weight: 400;
-        line-height: 1.45;
-        letter-spacing: 0;
-        font-variant: italic;
-        margin-block-start: 0;
-        margin-block-end: 0;
-        font-style: normal;
-        margin-bottom: 0.5em;
-        margin-left: 4cqw;
-        font-kerning: normal;
-    }
-}
+/* h5 { */
+/*     .theme-dark .markdown-rendered & { */
+/*         color: oklch(33.31% 0.0423 222.82); */
+/*     }  */
+/*     .theme-light .markdown-rendered & { */
+/*         color: oklch(33.31% 0.0423 222.82); */
+/*     }  */
+/**/
+/*     .markdown-rendered & { */
+/*         font-family: 'Neuton'; */
+/*         font-size: max(1em, var(--l-size-10-cqw)) !important; */
+/*         font-weight: 400; */
+/*         line-height: 1.45; */
+/*         letter-spacing: 0; */
+/*         font-variant: italic; */
+/*         margin-block-start: 0; */
+/*         margin-block-end: 0; */
+/*         font-style: normal; */
+/*         margin-bottom: 0.5em; */
+/*         margin-left: 4cqw; */
+/*         font-kerning: normal; */
+/*     } */
+/* } */
 
 
 
@@ -1017,6 +1042,116 @@ a {
 }
 
 
+/* Set heading sizes */
+:is(body, #x) {
+    --h2-size: 1.1em;
+    --h3-size: 1.0em;
+
+    /* Bugfix for Codeblock Customizer plugin */
+    --codeblock-customizer-editor-active-line-color: transparent;
+}
+
+/* I don't know why, but for some reason, only .view-content with .has-banner
+ * has a transparent background with .is-translucent. Let's fix that. */
+:is(.is-translucent .view-content, #x) {
+    /* background-color: rgba(0, 0, 0, 0); */
+    background: unset;
+}
+
+
+/* Background on the document header. Let's set it to none for now, I think I
+ * want other elements to have the color, not the entire header. */
+:is(.view-header, #x) {
+    background: unset;
+}
+
+/* Set the document tabs pill shaped */
+:is(.workspace-tab-header.is-active, #x) {
+
+    /* Obsidian default uses a box-shadow with a clip-path to create rounded
+     * corners attaching to the document. Let's remove those. */
+    &::before {
+        display: none;
+    }
+
+    &::after {
+        display: none;
+    }
+
+    border-radius: 4px;
+    box-shadow: unset;
+}
+
+/* Remove the bottom border on the tab container */
+:is(.workspace-tab-header-container, #x) {
+    border-bottom: none;
+}
+
+/* The height of the header container is fixed to a static value which is
+ * slightly too small. This works well in the default Obsidian config as the
+ * tabs are cut off slightly for effect, but we want the full pill shape. */
+:is(.workspace-tab-header-container, #x) {
+    height: unset;
+}
+
+
+/* Here's a philosophical question: there is a setting in the Appearance
+ * settings tab to show "Inline title". But this title is already shown in the
+ * view-header. Do I disable the inline title here in *my theme*, or do I let 
+ * users "choose wrong"? It wouldn't even be a concious choice for most people.
+ */
+:is(.inline-title, #x) {
+    display: none;
+}
+
+
+/*
+Metadata container. By default, the metadata container at the top of the document
+has the same visual strength as the document content. Most of the time, you don't
+care about the metadata, you care about the content. We de-emphasize the metadata
+by a few means: reducing its visual weight with color, sectioning it off with a
+border, and folding it in when it's not being hovered or focused.
+
+Edit: Obsidian does not yet support `calc-size()`, and transitions using max-height
+are too janky. I've chosen to simply disable the metadata container in my settings,
+and I'll return to this later;
+*/
+/* :is(.metadata-container, #x) { */
+/*     overflow: hidden; */
+/**/
+/*     & .metadata-content { */
+/*         max-height: 0; */
+/*         transition: max-height 1.8s cubic-bezier(0.22, 0.61, 0.36, 1); */
+/*     } */
+/**/
+/*     &:hover .metadata-content { */
+/*         max-height: 300px; */
+/*     } */
+/* } */
+
+
+
+/*
+I want to add some spacing between paragraphs. In edit more, a paragraph is
+just a div.cm-line. However, lots of other elements are also div.cm-line. Empty
+newlines, for instance, is just a .cm-line with a <br> inside it. Numbered lists
+are .cm-line.HyperMD-list-line, etc. So we need to target only .cm-line which does
+not fulfill any of those other roles.
+
+I would like to also select paragraphs directly following other paragraphs, but
+that's for later.
+*/
+/* :is(.cm-line, #x) { */
+/*     &:not(:has(br)):not(.HyperMD-list-line):not(.HyperMD-header):not(.HyperMD-codeblock):not(.HyperMD-callout):not(.HyperMD-quote):not(:last-child) { */
+/*         margin-bottom: 1.5cqh !important; */
+/*         text-align: justify; */
+/*     } */
+/* } */
+/**/
+/* .markdown-rendered p { */
+/*     margin-bottom: 1.5cqh; */
+/*     text-align: justify; */
+/* } */
 
 
 
